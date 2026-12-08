@@ -1,4 +1,4 @@
-[tezos_baker_blokes_eater_readme_test_build.md](https://github.com/user-attachments/files/36059675/tezos_baker_blokes_eater_readme_test_build.md)
+
 # TEZOS BAKER : BLOKES EATER (`TEST BUILD`)
 
 > **ブロック捕食機 // 非線形構文**
