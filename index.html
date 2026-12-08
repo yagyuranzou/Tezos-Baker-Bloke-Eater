@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEZOS BAKER : BLOKES EATER</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500&display=swap');
+:root {
+  --bg: #030503;
+  --panel: #060a06;
+  --line: #213822;
+  --green: #a7ff4f;
+  --dim: #52704b;
+  --white: #d8e8ce;
+}
+* { box-sizing: border-box; user-select: none; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--green);
+  font: 11px 'IBM Plex Mono', 'Noto Sans JP', monospace;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-rows: 38px minmax(0, 1fr) 22px;
+  height: 100vh;
+  width: 100vw;
+  padding: 8px;
+  gap: 8px;
+}
+
+header {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font: 12px 'Press Start 2P', monospace; margin: 0; }
+.brand h1 span { color: var(--white); }
+.jp-tag { font: 8px 'Noto Sans JP', sans-serif; color: var(--dim); letter-spacing: 0.04em; }
+.sys-telemetry { display: flex; gap: 14px; font-size: 9.5px; color: var(--dim); }
+.sys-telemetry b { color: var(--green); }
+
+main {
+  display: grid;
+  grid-template-columns: 274px minmax(0, 1fr) 310px;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.panel.grow { flex: 1 1 auto; }
+
+.panelhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+.title-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.panelhead strong { font: 8px 'Press Start 2P', monospace; font-weight: 400; white-space: nowrap; }
+.tag { font-size: 8px; border: 1px solid var(--line); padding: 1px 5px; color: var(--dim); white-space: nowrap; }
+
+button, select, input {
+  font: 10px 'IBM Plex Mono', monospace;
+  color: var(--green);
+  background: #020402;
+  border: 1px solid var(--line);
+  padding: 4px 6px;
+  outline: none;
+}
+button { cursor: pointer; text-transform: uppercase; }
+button:hover { border-color: var(--green); background: #0f1c0f; }
+button.primary { border-color: var(--green); background: #132413; font-weight: 600; }
+
+.btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 6px; flex: 0 0 auto; }
+.btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 0 0 auto; }
+
+.control { margin-bottom: 5px; flex: 0 0 auto; }
+.control label { display: flex; justify-content: space-between; color: var(--white); font-size: 9px; margin-bottom: 2px; }
+.control output { color: var(--green); }
+input[type=range] { width: 100%; accent-color: var(--green); padding: 0; height: 9px; cursor: pointer; display: block; }
+select { width: 100%; padding: 3px 5px; }
+
+/* Tartulus Non-Semantic Poem Box (Bottom Left) */
+.tartulus-stream {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--white);
+  overflow: hidden;
+  padding: 2px 0;
+}
+.tartulus-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.03em;
+}
+.tartulus-line.dim { color: var(--dim); }
+.tartulus-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  color: var(--dim);
+  border-top: 1px dashed #1a2e1b;
+  padding-top: 4px;
+  margin-top: 4px;
+  flex: 0 0 auto;
+}
+
+/* Center Monogrid Canvas */
+#visual {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  background: #020302;
+  border: 1px solid #182c18;
+  image-rendering: pixelated;
+}
+.monmeta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 9px;
+  margin-top: 5px;
+  flex: 0 0 auto;
+}
+
+/* Right Top: Operator ID Card */
+.id-card {
+  border: 1px solid var(--green);
+  background: #050905;
+  padding: 8px;
+  flex: 0 0 auto;
+}
+.id-top { display: flex; gap: 9px; align-items: center; }
+.avatar {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  background: #020402;
+  image-rendering: pixelated;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.id-info { flex: 1; min-width: 0; }
+.eyebrow-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.eyebrow { font: 7px 'Press Start 2P', monospace; color: var(--dim); }
+.title-badge { font-size: 9.5px; font-weight: 600; color: var(--white); line-height: 1.3; min-height: 24px; word-break: break-word; }
+.id-input-row { display: flex; gap: 4px; margin-top: 5px; }
+.id-input-row input { flex: 1; user-select: text; font-weight: 600; letter-spacing: 0.04em; min-width: 0; }
+.id-sub { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 8px; color: var(--dim); }
+.avatarpicker {
+  display: none;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.avatarpicker.open { display: grid; }
+.avatarpicker canvas { width: 100%; aspect-ratio: 1; border: 1px solid var(--line); cursor: pointer; image-rendering: pixelated; }
+.avatarpicker canvas:hover { border-color: var(--green); }
+
+/* Raw Intake & FX Mapping Logic */
+.data-list { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 2.5px 6px; font-size: 9px; flex: 0 0 auto; }
+.data-list .k { color: var(--dim); }
+.data-list .v { color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.logic-box {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed #1c331d;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  font-size: 8.5px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.logic-head { font-size: 8px; color: var(--dim); letter-spacing: 0.04em; margin-bottom: 1px; }
+.logic-row { display: flex; justify-content: space-between; color: var(--green); white-space: nowrap; }
+.logic-row span:first-child { color: var(--dim); }
+
+footer {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0 12px;
+  color: var(--dim);
+  font-size: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  letter-spacing: 0.04em;
+}
+footer b { color: var(--white); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <h1>TEZOS BAKER : <span>BLOKES EATER</span></h1>
+      <span class="jp-tag">ブロック捕食機 // 非線形構文</span>
+    </div>
+    <div class="sys-telemetry">
+      <span>SYS: <b id="systemStatus">STANDBY</b></span>
+      <span>NET: <b id="networkStatus">WAITING</b></span>
+      <span>MODE: <b>⊢_DRIFT</b></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN: 01 STAKER + 05 TARTULUS -->
+    <div class="col">
+      <section class="panel">
+        <div class="panelhead">
+          <div class="title-group">
+            <strong>01 / STAKER</strong>
+            <span class="jp-tag">確率場</span>
+          </div>
+          <span class="tag">⊢_DRIFT</span>
+        </div>
+        <div class="btn-row">
+          <button class="primary" id="start">RUN</button>
+          <button id="stop">HALT</button>
+          <button id="regen">MUTATE</button>
+          <button id="replay">ECHO</button>
+        </div>
+
+        <div class="control"><label>SELF STAKE <output id="vSelf">62</output></label><input id="self" type="range" min="0" max="100" value="62"></div>
+        <div class="control"><label>DELEGATED STAKE <output id="vDelegated">48</output></label><input id="delegated" type="range" min="0" max="100" value="48"></div>
+        <div class="control"><label>SELECTION BIAS <output id="vBias">35</output></label><input id="bias" type="range" min="0" max="100" value="35"></div>
+        <div class="control"><label>REPEAT PENALTY <output id="vPenalty">54</output></label><input id="penalty" type="range" min="0" max="100" value="54"></div>
+        <div class="control"><label>STEP DENSITY <output id="vDensity">70</output></label><input id="density" type="range" min="0" max="100" value="70"></div>
+        <div class="control"><label>PITCH DRIFT <output id="vDrift">40</output></label><input id="drift" type="range" min="0" max="100" value="40"></div>
+
+        <div class="btn-row-2">
+          <div class="control" style="margin-bottom:0">
+            <label>STEPS</label>
+            <select id="length"><option value="8">8 STEP</option><option value="16" selected>16 STEP</option></select>
+          </div>
+          <div class="control" style="margin-bottom:0">
+            <label>CLOCK</label>
+            <select id="rate"><option value="180">SLOW</option><option value="120" selected>MED</option><option value="75">FAST</option></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 / TARTULUS NON-SEMANTIC VERSE -->
+      <section class="panel grow">
+        <div class="panelhead">
+          <div class="title-group">
+            <strong>05 / TARTULUS</strong>
+            <span class="jp-tag">無意味詩</span>
+          </div>
+          <span class="tag">⊗_STREAM</span>
+        </div>
+        <div class="tartulus-stream" id="tartulusBox">
+          <div class="tartulus-line dim">···  ····       · ··   ·    ·····</div>
+          <div class="tartulus-line">[[ 𝗊 ⊗ ⇅ ]] ⊣ Θ ⊣ ʘ</div>
+          <div class="tartulus-line">∿∿∿ ⌬ •。•。 ⊥ Ø</div>
+          <div class="tartulus-line dim">[[ ΣΩₙ ]] ⊣ § ⊣ [[ ΞΞΞ ]]</div>
+        </div>
+        <div class="tartulus-meta">
+          <span id="poemRateLabel">PULSE: 2.4s (TZKT_SYNC)</span>
+          <span id="poemVolLabel">VOL.IX // Ø</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- CENTER COLUMN: 02 MONOGRID -->
+    <div class="col">
+      <section class="panel grow">
+        <div class="panelhead">
+          <div class="title-group">
+            <strong>02 / MONOGRID</strong>
+            <span class="jp-tag">消化観測</span>
+          </div>
+          <span class="tag" id="blockState">IDLE</span>
+        </div>
+        <canvas id="visual"></canvas>
+        <div class="monmeta">
+          <span id="blockLabel">AWAITING BLOCK INGESTION...</span>
+          <span id="blockCounter">INGESTED: 0</span>
+          <span id="seedLabel">SEED: 0x0000</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: OPERATOR ID + 03 BAKER + 04 RAW INTAKE -->
+    <div class="col">
+      <section class="id-card">
+        <div class="id-top">
+          <canvas id="profileAvatar" class="avatar" width="16" height="16" title="Click to switch pixel face"></canvas>
+          <div class="id-info">
+            <div class="eyebrow-row">
+              <span class="eyebrow">OPERATOR ID</span>
+              <span class="jp-tag">識別端末</span>
+            </div>
+            <div id="profileTitle" class="title-badge">UNVERIFIED ENTITY</div>
+          </div>
+        </div>
+        <div class="id-input-row">
+          <input id="username" maxlength="16" placeholder="INPUT HANDLE..." value="ANON_01"/>
+          <button class="primary" id="confirmName">OK</button>
+        </div>
+        <div class="id-sub">
+          <span id="idLogicHint">PRESS [OK] OR ENTER TO BIND</span>
+          <button id="avatarToggle" style="padding:2px 5px;font-size:8px">FACE [01]</button>
+        </div>
+        <div id="avatarPicker" class="avatarpicker"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panelhead">
+          <div class="title-group">
+            <strong>03 / BAKER</strong>
+            <span class="jp-tag">変調炉</span>
+          </div>
+          <span class="tag">CHAIN_FX</span>
+        </div>
+        <div class="control"><label>BLOCK IMPACT → FILTER <output id="vFilter">50</output></label><input id="fxFilter" type="range" min="0" max="100" value="50"></div>
+        <div class="control"><label>OPS LOAD → DRIVE <output id="vDrive">18</output></label><input id="fxDrive" type="range" min="0" max="100" value="18"></div>
+        <div class="control"><label>HASH ENTROPY → MOD <output id="vMod">42</output></label><input id="fxMod" type="range" min="0" max="100" value="42"></div>
+        <div class="control" style="margin-bottom:0"><label>DIGESTION → DELAY <output id="vDelay">26</output></label><input id="fxDelay" type="range" min="0" max="100" value="26"></div>
+      </section>
+
+      <section class="panel grow">
+        <div class="panelhead">
+          <div class="title-group">
+            <strong>04 / RAW INTAKE</strong>
+            <span class="jp-tag">生データ</span>
+          </div>
+          <span class="tag" id="apiState">MAINNET</span>
+        </div>
+        <div class="data-list">
+          <div class="k">LEVEL</div><div class="v" id="dLevel">—</div>
+          <div class="k">BAKER</div><div class="v" id="dBaker">—</div>
+          <div class="k">HASH</div><div class="v" id="dHash">—</div>
+          <div class="k">OPS / ΔT</div><div class="v" id="dOps">—</div>
+          <div class="k">TIME</div><div class="v" id="dTime">—</div>
+        </div>
+
+        <div class="logic-box">
+          <div class="logic-head">DSP MAPPING LOGIC // 音響変調演算</div>
+          <div class="logic-row"><span>LVL % 75 + 25 → FILTER</span><b id="mFilter">1800 Hz</b></div>
+          <div class="logic-row"><span>OPS × 2 → SATURATION</span><b id="mDrive">18%</b></div>
+          <div class="logic-row"><span>SEED % 100 → GAIN MOD</span><b id="mMod">42%</b></div>
+          <div class="logic-row"><span>(LVL+OPS) % 65 → ECHO</span><b id="mDelay">196 ms</b></div>
+        </div>
+
+        <div class="btn-row-2" style="margin-top:6px">
+          <button id="connect">POLL TZKT</button>
+          <button id="freeze">FREEZE CRT</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <span>DIRECTED BY <b>YAGYU RANZOU</b></span>
+    <span>無意味・非線形 // NO BLOCK, NO FOOD.</span>
+    <span><b>TOKYO / TAIPEI</b></span>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('visual'), g = canvas.getContext('2d', { alpha: false });
+let running = false, frozen = false, audio = null, timer = null, poller = null, poemTimer = null;
+let lastLevel = 0, lastBlockTime = 0, eaten = 0, visualSeed = 1, digest = 0.6;
+let currentOps = 12, currentDeltaSec = 10;
+let sequence = [], history = [], stepTimer = null, stepIndex = 0;
+let selectedAvatarIdx = 0;
+const API = 'https://api.tzkt.io/v1';
+const avatars = [];
+
+function rng(seed) {
+  let x = seed >>> 0;
+  return () => {
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    return (x >>> 0) / 4294967296;
+  };
+}
+function hashSeed(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/* --- OPERATOR TITLE LOGIC --- */
+const RANK_PREFIX = ['NULL-TIER', '1-BIT', 'RAW', 'OVERCLOCKED', 'SUB-ZERO'];
+const TRAIT_MID = ['HASH', 'MEMPOOL', 'ENTROPY', 'VOLTAGE', 'LEDGER', 'SIGNAL', 'OPCODE', 'PARITY'];
+const AVATAR_ARCHETYPE = [
+  'GRAZER', 'PARASITE', 'FORAGER', 'EATER',
+  'MUNCHER', 'BEAST', 'NOMAD', 'GOBLIN',
+  'SCAVENGER', 'ORACLE', 'PREDATOR', 'ARCHITECT'
+];
+
+function generateLogicalTitle(rawName, avatarIdx) {
+  const clean = rawName.trim().toUpperCase();
+  if (!clean) return 'VOID ENTITY // NO HANDLE';
+  const hasNumbers = /\d/.test(clean);
+  const vowels = (clean.match(/[AEIOU]/g) || []).length;
+  const ratio = vowels / clean.length;
+  let prefixIdx = 2;
+  if (clean.length <= 4) prefixIdx = 0;
+  else if (hasNumbers) prefixIdx = 4;
+  else if (clean.length >= 10) prefixIdx = 3;
+  else if (ratio >= 0.35) prefixIdx = 1;
+
+  const midIdx = hashSeed(clean) % TRAIT_MID.length;
+  const archIdx = avatarIdx % AVATAR_ARCHETYPE.length;
+  return `${RANK_PREFIX[prefixIdx]} ${TRAIT_MID[midIdx]} ${AVATAR_ARCHETYPE[archIdx]}`;
+}
+
+function confirmOperatorIdentity() {
+  const inputEl = $('username');
+  const name = inputEl.value.trim() || 'ANON_01';
+  inputEl.value = name.toUpperCase();
+  $('profileTitle').textContent = generateLogicalTitle(name, selectedAvatarIdx);
+  $('idLogicHint').textContent = `ID HASH: 0x${hashSeed(name).toString(16).slice(0, 6).toUpperCase()}`;
+}
+
+function createAvatar(seed) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const x = c.getContext('2d');
+  const r = rng(seed * 7919 + 101);
+  x.fillStyle = '#030503';
+  x.fillRect(0, 0, 16, 16);
+  for (let y = 2; y < 14; y++) {
+    for (let xx = 2; xx < 8; xx++) {
+      if (r() > 0.45) {
+        x.fillStyle = r() > 0.3 ? '#a7ff4f' : '#4a7532';
+        x.fillRect(xx, y, 1, 1);
+        x.fillRect(15 - xx, y, 1, 1);
+      }
+    }
+  }
+  x.fillStyle = '#020302';
+  x.fillRect(5, 6, 2, 2);
+  x.fillRect(9, 6, 2, 2);
+  return c;
+}
+
+for (let i = 0; i < 12; i++) {
+  const a = createAvatar(i + 1);
+  avatars.push(a);
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  c.getContext('2d').drawImage(a, 0, 0);
+  c.onclick = () => {
+    selectedAvatarIdx = i;
+    $('profileAvatar').getContext('2d').drawImage(a, 0, 0);
+    $('avatarToggle').textContent = `FACE [${String(i + 1).padStart(2, '0')}]`;
+    $('avatarPicker').classList.remove('open');
+    confirmOperatorIdentity();
+  };
+  $('avatarPicker').appendChild(c);
+}
+$('profileAvatar').getContext('2d').drawImage(avatars[0], 0, 0);
+$('avatarToggle').onclick = () => $('avatarPicker').classList.toggle('open');
+$('profileAvatar').onclick = () => $('avatarPicker').classList.toggle('open');
+$('confirmName').onclick = confirmOperatorIdentity;
+$('username').addEventListener('keydown', e => { if (e.key === 'Enter') confirmOperatorIdentity(); });
+confirmOperatorIdentity();
+
+/* --- 05 / TARTULUS NON-SEMANTIC POEM ENGINE (TZKT-DRIVEN SPEED) --- */
+const T_OPS = ['⊗', '⇅', '⊥', '𝗊', '⨀', '§', '⌬', '⧗', 'Ø', 'Θ', 'ʘ', '∫', '∏'];
+const T_WAVES = ['∿∿∿', '⚡⚡⚡', '•。•。', '··· ·· ····', '░▒▓', 'ΞΞΞ', 'ΣΩₙ', '⨈_∞'];
+const T_VOLS = ['VOL.I // VOID', 'VOL.II // NEXUS', 'VOL.III // LATTICE', 'VOL.IV // Θ-LOCK', 'VOL.V // SPORE', 'VOL.VII // NULL', 'VOL.IX // HEAT_DEATH'];
+
+function generateTartulusVerse(seedVal) {
+  const r = rng((seedVal + Math.floor(performance.now())) >>> 0);
+  const pick = arr => arr[Math.floor(r() * arr.length)];
+  const lines = [];
+
+  // Line 1: Sandbox Double-Bracket Coupling
+  lines.push(`[[ ${pick(T_OPS)} ${pick(T_OPS)} ${pick(T_WAVES)} ]]`);
+  // Line 2: Execution / Shunt Sequence
+  lines.push(`${pick(T_WAVES)} ⊣ ${pick(T_OPS)} ⊣ ${pick(T_OPS)}`);
+  // Line 3: Conduit Dot Matrix or Holographic Dispersal
+  const dots = Array.from({ length: 14 }, () => (r() > 0.45 ? '·' : ' ')).join('');
+  lines.push(`${dots} ${pick(T_OPS)} ${pick(T_WAVES)}`);
+  // Line 4: Singularity / Silence Closure
+  lines.push(`[[ ${pick(T_OPS)} ]] ⊥ ${pick(T_OPS)} // ${pick(T_OPS)}`);
+
+  const box = $('tartulusBox');
+  box.innerHTML = lines.map((txt, idx) =>
+    `<div class="tartulus-line ${idx === 0 || idx === 3 ? 'dim' : ''}">${txt}</div>`
+  ).join('');
+  $('poemVolLabel').textContent = pick(T_VOLS);
+}
+
+function scheduleTartulusPulse() {
+  if (poemTimer) clearTimeout(poemTimer);
+  // Speed coupled to TzKT operations load & block interval:
+  // Higher OPS -> faster non-semantic pulse (down to 450ms); low OPS -> slower drift (up to 3800ms)
+  const opsFactor = Math.min(40, currentOps) / 40;
+  const intervalMs = Math.round(3600 - opsFactor * 3050 + (Math.min(20, currentDeltaSec) * 25));
+  $('poemRateLabel').textContent = `PULSE: ${(intervalMs / 1000).toFixed(2)}s [OPS:${currentOps}]`;
+
+  poemTimer = setTimeout(() => {
+    generateTartulusVerse(visualSeed);
+    scheduleTartulusPulse();
+  }, intervalMs);
+}
+scheduleTartulusPulse();
+
+/* --- 02 / MONOGRID RECTANGULAR GENERATIVE ENGINE --- */
+function buildMonogridPartitions(seed) {
+  const r = rng(seed);
+  let rects = [{ x: 0, y: 0, w: 1, h: 1, depth: 0 }];
+  const maxSplits = 16 + Math.floor(r() * 14);
+
+  for (let i = 0; i < maxSplits; i++) {
+    const idx = Math.floor(r() * rects.length);
+    const target = rects[idx];
+    if (target.w < 0.08 && target.h < 0.08) continue;
+
+    const splitHoriz = target.w === target.h ? r() > 0.5 : target.w < target.h;
+    const ratios = [0.25, 0.333, 0.5, 0.666, 0.75];
+    const ratio = ratios[Math.floor(r() * ratios.length)];
+
+    rects.splice(idx, 1);
+    if (splitHoriz) {
+      const h1 = target.h * ratio;
+      rects.push({ x: target.x, y: target.y, w: target.w, h: h1, depth: target.depth + 1 });
+      rects.push({ x: target.x, y: target.y + h1, w: target.w, h: target.h - h1, depth: target.depth + 1 });
+    } else {
+      const w1 = target.w * ratio;
+      rects.push({ x: target.x, y: target.y, w: w1, h: target.h, depth: target.depth + 1 });
+      rects.push({ x: target.x + w1, y: target.y, w: target.w - w1, h: target.h, depth: target.depth + 1 });
+    }
+  }
+
+  return rects.map((rc, i) => {
+    const cx = rc.x + rc.w / 2;
+    const cy = rc.y + rc.h / 2;
+    const centerDist = Math.hypot(cx - 0.5, cy - 0.5);
+    const mode = Math.floor(r() * 6);
+    const spacing = [2, 3, 4, 6, 8][Math.floor(r() * 5)];
+    return {
+      ...rc,
+      id: i,
+      mode,
+      spacing,
+      phase: Math.floor(r() * 64),
+      volatility: Math.min(0.95, 0.15 + centerDist * 1.1)
+    };
+  });
+}
+
+visualSeed = hashSeed('BLOKES_EATER_INIT');
+let monoRects = buildMonogridPartitions(visualSeed);
+$('seedLabel').textContent = 'SEED: 0x' + visualSeed.toString(16).toUpperCase();
+
+function fitCanvas() {
+  const r = canvas.getBoundingClientRect();
+  const d = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.max(240, Math.floor(r.width * d));
+  canvas.height = Math.max(160, Math.floor(r.height * d));
+  g.imageSmoothingEnabled = false;
+  drawMonogrid();
+}
+window.addEventListener('resize', fitCanvas);
+
+function drawMonogrid() {
+  if (frozen) return;
+  const W = canvas.width, H = canvas.height;
+  g.fillStyle = '#020302';
+  g.fillRect(0, 0, W, H);
+
+  const fg = '#a7ff4f';
+  const bg = '#020302';
+
+  for (let i = 0; i < monoRects.length; i++) {
+    const rc = monoRects[i];
+    const x = Math.floor(rc.x * W);
+    const y = Math.floor(rc.y * H);
+    const w = Math.ceil(rc.w * W);
+    const h = Math.ceil(rc.h * H);
+    if (w <= 1 || h <= 1) continue;
+
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+
+    g.fillStyle = rc.mode === 5 ? fg : bg;
+    g.fillRect(x, y, w, h);
+
+    g.fillStyle = fg;
+    const step = Math.max(2, rc.spacing);
+    const off = rc.phase % step;
+
+    if (rc.mode === 1) {
+      for (let py = y + off; py < y + h; py += step) g.fillRect(x, py, w, 1);
+    } else if (rc.mode === 2) {
+      for (let px = x + off; px < x + w; px += step) g.fillRect(px, y, 1, h);
+    } else if (rc.mode === 3) {
+      for (let py = y + off; py < y + h; py += step) g.fillRect(x, py, w, 1);
+      for (let px = x + off; px < x + w; px += step) g.fillRect(px, y, 1, h);
+    } else if (rc.mode === 4) {
+      const pStep = Math.max(2, Math.floor(step * 0.8));
+      for (let py = y + (off % pStep); py < y + h; py += pStep) {
+        for (let px = x + ((off + py) % pStep); px < x + w; px += pStep) {
+          g.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+
+    g.restore();
+
+    g.strokeStyle = '#1e381f';
+    g.lineWidth = 1;
+    g.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
+  }
+}
+
+setInterval(() => {
+  if (frozen || !monoRects.length) return;
+  digest = Math.max(0.1, digest * 0.99);
+  const r = rng((visualSeed + Math.floor(performance.now() / 120)) >>> 0);
+
+  for (let op = 0; op < 4; op++) {
+    const idx = Math.floor(r() * monoRects.length);
+    const rc = monoRects[idx];
+    if (r() > rc.volatility * (0.4 + digest * 0.6)) continue;
+
+    const action = Math.floor(r() * 4);
+    if (action === 0) {
+      rc.phase = (rc.phase + 1) % 32;
+    } else if (action === 1) {
+      const spacings = [2, 3, 4, 6, 8];
+      rc.spacing = spacings[(spacings.indexOf(rc.spacing) + 1) % spacings.length];
+    } else if (action === 2) {
+      if (rc.mode === 0) rc.mode = 5;
+      else if (rc.mode === 5) rc.mode = 0;
+      else if (rc.mode === 1) rc.mode = 2;
+      else if (rc.mode === 2) rc.mode = 1;
+    } else {
+      rc.mode = Math.floor(r() * 6);
+    }
+  }
+  drawMonogrid();
+}, 140);
+
+function updateLogicReadout() {
+  const fVal = Number($('fxFilter').value);
+  const dVal = Number($('fxDrive').value);
+  const mVal = Number($('fxMod').value);
+  const delVal = Number($('fxDelay').value);
+
+  $('mFilter').textContent = `${Math.round(180 + fVal * 75)} Hz`;
+  $('mDrive').textContent = `${dVal}% (${(0.05 + dVal * 0.004).toFixed(2)} FB)`;
+  $('mMod').textContent = `${mVal}% (${(0.12 + mVal * 0.002).toFixed(2)} GAIN)`;
+  $('mDelay').textContent = `${Math.round((0.04 + delVal * 0.006) * 1000)} ms`;
+}
+
+function birthBlock(block, isSimulated = false) {
+  eaten++;
+  const nowMs = block.timestamp ? new Date(block.timestamp).getTime() : Date.now();
+  currentDeltaSec = lastBlockTime ? Math.max(1, Math.round((nowMs - lastBlockTime) / 1000)) : 8;
+  lastBlockTime = nowMs;
+  currentOps = block.operations ?? 1;
+
+  visualSeed = hashSeed(block.hash || String(block.level));
+  monoRects = buildMonogridPartitions(visualSeed);
+  digest = 1;
+
+  $('blockState').textContent = isSimulated ? 'SIM_INGESTED' : 'INGESTED';
+  $('blockLabel').textContent = `DIGESTING LVL #${block.level}`;
+  $('blockCounter').textContent = 'INGESTED: ' + eaten;
+  $('seedLabel').textContent = 'SEED: 0x' + visualSeed.toString(16).toUpperCase();
+
+  $('dLevel').textContent = block.level;
+  $('dBaker').textContent = (block.baker || 'UNKNOWN').slice(0, 22);
+  $('dHash').textContent = (block.hash || '—').slice(0, 22) + '…';
+  $('dOps').textContent = `${currentOps} OPS / Δ${currentDeltaSec}s`;
+  $('dTime').textContent = new Date(nowMs).toLocaleTimeString();
+
+  const op = Math.min(100, currentOps * 2);
+  $('fxDrive').value = op; $('vDrive').textContent = op;
+  $('fxMod').value = visualSeed % 100; $('vMod').textContent = $('fxMod').value;
+  $('fxFilter').value = 25 + (block.level % 75); $('vFilter').textContent = $('fxFilter').value;
+  $('fxDelay').value = 20 + ((block.level + op) % 65); $('vDelay').textContent = $('fxDelay').value;
+
+  renderFx();
+  drawMonogrid();
+  generateTartulusVerse(visualSeed);
+  scheduleTartulusPulse();
+  $('networkStatus').textContent = isSimulated ? 'SIM_FEED' : 'EATEN';
+}
+
+function emitSimulatedBlock() {
+  const simLevel = lastLevel ? lastLevel + 1 : 8420000 + Math.floor(Date.now() / 10000) % 99999;
+  lastLevel = simLevel;
+  const s = hashSeed('SIM_' + simLevel + '_' + Date.now());
+  const bakers = ['tz1aK9mN4pQ2rS8tV6wX3yZ1bC5dE7fG9hJ', 'tz1h8fKqAwD8uY3byBSgns3yriHHJyTxEBwT', 'tz1KzVdMTyLDeeVcsR5mWPAiXWcUSDVLetBk'];
+  const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let hashTail = '';
+  const r = rng(s);
+  for (let i = 0; i < 48; i++) hashTail += chars[Math.floor(r() * chars.length)];
+
+  birthBlock({
+    level: simLevel,
+    hash: 'BL' + hashTail,
+    baker: bakers[s % bakers.length],
+    operations: 4 + Math.floor(r() * 36),
+    timestamp: new Date().toISOString()
+  }, true);
+}
+
+async function fetchHead() {
+  try {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(API + '/head', { cache: 'no-store', signal: controller.signal });
+    clearTimeout(tid);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const b = await res.json();
+
+    if (b.level && b.level > lastLevel) {
+      lastLevel = b.level;
+      const ops = Array.isArray(b.operations) ? b.operations.flat().length : (b.transactionsCount ?? 1);
+      birthBlock({
+        level: b.level,
+        hash: b.hash,
+        baker: b.proposer?.alias || b.proposer?.address || b.baker || 'UNKNOWN',
+        timestamp: b.timestamp,
+        operations: ops
+      }, false);
+    }
+    $('networkStatus').textContent = 'CONNECTED';
+    $('apiState').textContent = 'LIVE';
+  } catch (e) {
+    $('networkStatus').textContent = 'FALLBACK';
+    $('apiState').textContent = 'SIM';
+    emitSimulatedBlock();
+  }
+}
+
+$('connect').onclick = () => { fetchHead(); if (!poller) poller = setInterval(fetchHead, 10000); };
+$('freeze').onclick = () => { frozen = !frozen; $('freeze').textContent = frozen ? 'UNFREEZE' : 'FREEZE CRT'; if (!frozen) drawMonogrid(); };
+
+/* --- 03 / BAKER DSP FX --- */
+function renderFx() {
+  ['Filter', 'Drive', 'Mod', 'Delay'].forEach(k => { $('v' + k).textContent = $('fx' + k).value; });
+  updateLogicReadout();
+}
+['fxFilter', 'fxDrive', 'fxMod', 'fxDelay'].forEach(id => $(id).addEventListener('input', renderFx));
+
+function ensureAudio() {
+  if (!audio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audio = new AC();
+    const master = audio.createGain(); master.gain.value = 0.22;
+    const filter = audio.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1800;
+    const shaper = audio.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i * 2 / 255 - 1; curve[i] = Math.tanh(x * 2.5); }
+    shaper.curve = curve;
+    const delay = audio.createDelay(1); delay.delayTime.value = 0.19;
+    const fb = audio.createGain(); fb.gain.value = 0.18;
+    const wet = audio.createGain(); wet.gain.value = 0.2;
+
+    filter.connect(shaper);
+    shaper.connect(master);
+    shaper.connect(delay);
+    delay.connect(fb);
+    fb.connect(delay);
+    delay.connect(wet);
+    wet.connect(master);
+    master.connect(audio.destination);
+
+    audio._filter = filter; audio._master = master; audio._delay = delay; audio._feedback = fb;
+  }
+}
+
+function applyFx() {
+  if (!audio) return;
+  const now = audio.currentTime;
+  audio._filter.frequency.setTargetAtTime(180 + Number($('fxFilter').value) * 75, now, 0.08);
+  audio._delay.delayTime.setTargetAtTime(0.04 + Number($('fxDelay').value) * 0.006, now, 0.08);
+  audio._feedback.gain.setTargetAtTime(0.05 + Number($('fxDrive').value) * 0.004, now, 0.08);
+  audio._master.gain.setTargetAtTime(0.12 + Number($('fxMod').value) * 0.002, now, 0.08);
+}
+
+function params() {
+  return {
+    self: +$('self').value,
+    delegated: +$('delegated').value,
+    bias: +$('bias').value,
+    penalty: +$('penalty').value,
+    density: +$('density').value,
+    drift: +$('drift').value,
+    length: +$('length').value
+  };
+}
+
+function generateSequence() {
+  const p = params();
+  const weights = [p.self + 10, p.delegated + 10, p.bias + 10, Math.max(1, 110 - p.bias)];
+  const out = [];
+  let prev = -1;
+  for (let i = 0; i < p.length; i++) {
+    const w = weights.map((v, j) => v * (j === prev ? 1 - p.penalty / 115 : 1));
+    const total = w.reduce((a, b) => a + b, 0);
+    let z = Math.random() * total, chosen = 0;
+    for (let j = 0; j < w.length; j++) {
+      z -= w[j];
+      if (z <= 0) { chosen = j; break; }
+    }
+    const active = Math.random() < p.density / 100;
+    out.push(active ? chosen : -1);
+    prev = chosen;
+  }
+  return out;
+}
+
+function triggerVoice(id) {
+  if (!audio) return;
+  applyFx();
+  const now = audio.currentTime;
+  const p = params();
+  const freqs = [73.4, 91.7, 110.3, 146.8, 183.5, 220.1, 293.7];
+  const driftRange = (p.drift / 100) * 0.45;
+  const base = freqs[id % freqs.length] * (1 - driftRange / 2 + Math.random() * driftRange);
+
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = id % 3 === 0 ? 'square' : id % 3 === 1 ? 'triangle' : 'sawtooth';
+  osc.frequency.setValueAtTime(base, now);
+  osc.frequency.exponentialRampToValueAtTime(base * (0.96 + Math.random() * 0.08), now + 0.13);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.13, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+  osc.connect(gain);
+  gain.connect(audio._filter);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+function playSequence(seq) {
+  if (stepTimer) clearInterval(stepTimer);
+  sequence = seq.slice();
+  stepIndex = 0;
+  const rate = +$('rate').value;
+  stepTimer = setInterval(() => {
+    if (stepIndex >= sequence.length) { clearInterval(stepTimer); stepTimer = null; return; }
+    const v = sequence[stepIndex++];
+    if (v >= 0) triggerVoice(v);
+  }, rate);
+}
+
+function begin() {
+  ensureAudio();
+  audio.resume();
+  running = true;
+  $('systemStatus').textContent = 'RUNNING';
+  sequence = generateSequence();
+  history.push(sequence.slice());
+  playSequence(sequence);
+  if (timer) clearInterval(timer);
+  timer = setInterval(() => {
+    if (running) {
+      sequence = generateSequence();
+      history.push(sequence.slice());
+      playSequence(sequence);
+    }
+  }, +$('rate').value * +$('length').value + 100);
+}
+
+$('start').onclick = begin;
+$('stop').onclick = () => { running = false; if (timer) clearInterval(timer); if (stepTimer) clearInterval(stepTimer); $('systemStatus').textContent = 'HALTED'; };
+$('regen').onclick = () => { ensureAudio(); audio.resume(); const s = generateSequence(); history.push(s.slice()); playSequence(s); };
+$('replay').onclick = () => { if (history.length) { ensureAudio(); audio.resume(); playSequence(history[history.length - 1]); } };
+['self', 'delegated', 'bias', 'penalty', 'density', 'drift'].forEach(id => $(id).addEventListener('input', () => { $('v' + id[0].toUpperCase() + id.slice(1)).textContent = $(id).value; }));
+
+updateLogicReadout();
+fitCanvas();
+fetchHead();
+poller = setInterval(fetchHead, 10000);
+</script>
+</body>
+</html>
